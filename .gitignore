@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+node_modules/
+desktop_app/dist/
+desktop_app/out/
+.env
+*.key
+config.json
+.vekto/
+.DS_Store
+Thumbs.db

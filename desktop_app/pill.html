@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';" />
+  <link rel="stylesheet" href="pill.css" />
+</head>
+<body>
+  <div id="assistant-widget">
+    <div id="subtitle" class="subtitle" aria-live="polite" hidden></div>
+    <div id="pill" class="pill" title="Click or press Ctrl+Space / Cmd+Space">
+      <div class="dot"></div>
+      <span id="status">Hey Vekto</span>
+      <span class="gear" id="gear" title="Settings">&#9881;</span>
+    </div>
+  </div>
+  <script src="pill.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "vekto-desktop",
+  "version": "2.0.0",
+  "description": "Vekto dynamic cross-platform voice and computer-use agent",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.vekto.app",
+    "productName": "Vekto",
+    "win": { "target": "nsis" },
+    "mac": { "target": "dmg", "category": "public.app-category.productivity" }
+  }
+}

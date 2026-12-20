@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self';" />
+  <link rel="stylesheet" href="settings.css" />
+</head>
+<body>
+  <h3>Vekto v2 Settings</h3>
+  <label>AI Provider</label>
+  <select id="provider">
+    <option value="gemini">Google Gemini</option>
+    <option value="nvidia">NVIDIA NIM</option>
+  </select>
+
+  <label>Gemini API Key</label>
+  <input id="geminiKey" type="password" placeholder="Enter key..." />
+  <label>Gemini Model</label>
+  <input id="geminiModel" type="text" />
+
+  <label>NVIDIA API Key</label>
+  <input id="nvidiaKey" type="password" placeholder="Enter key..." />
+  <label>NVIDIA Model</label>
+  <input id="nvidiaModel" type="text" />
+
+  <label>Wake Word</label>
+  <input id="wakeWord" type="text" />
+
+  <label>Whisper Model (tiny / base / small / medium / large-v3-turbo; tiny/base are faster on CPU)</label>
+  <input id="whisperModel" type="text" />
+
+  <label>Whisper Language (for example: en)</label>
+  <input id="whisperLanguage" type="text" />
+
+  <label class="check"><input id="alwaysListen" type="checkbox" /> Always listen for the wake word</label>
+  <label class="check"><input id="requireWakeWord" type="checkbox" /> Require a wake word before executing voice commands</label>
+
+  <label class="check"><input id="persistentBrowser" type="checkbox" /> Keep browser sign-ins on this device</label>
+
+  <label>Browser Start URL</label>
+  <input id="startUrl" type="text" />
+
+  <button id="save">Save Settings</button>
+  <div id="msg" class="msg"></div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
