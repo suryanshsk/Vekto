@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="120" viewBox="0 0 520 120" role="img" aria-labelledby="title">
+  <title id="title">Vekto</title>
+  <defs>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9b8cff"/>
+      <stop offset="1" stop-color="#6657f5"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="34" fill="#171c2d"/>
+  <rect x="14" y="14" width="92" height="92" rx="28" fill="#252c47"/>
+  <path d="M37 34h17l14 36 14-36h17L75 88H61z" fill="url(#mark)"/>
+  <path d="M68 48 87 65l-13 2 9 15-8 5-9-16-9 10z" fill="#fff"/>
+  <text x="140" y="82" fill="#f7f8ff" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="62" font-weight="700" letter-spacing="-2">Vekto</text>
+  <circle cx="329" cy="90" r="5" fill="#53dbc9"/>
+</svg>

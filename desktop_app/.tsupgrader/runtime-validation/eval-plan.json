@@ -1,0 +1,55 @@
+{
+  "generatedOnPlatform": "win32",
+  "projectType": "electron",
+  "setup": [
+    {
+      "command": "npm",
+      "args": ["ci"],
+      "timeoutSeconds": 600
+    }
+  ],
+  "assertions": [
+    {
+      "name": "main-process-syntax",
+      "kind": "process",
+      "command": "node",
+      "args": ["--check", "main.js"],
+      "verificationMethod": "exit-code",
+      "expected": "0"
+    },
+    {
+      "name": "preload-syntax",
+      "kind": "process",
+      "command": "node",
+      "args": ["--check", "preload.js"],
+      "verificationMethod": "exit-code",
+      "expected": "0"
+    },
+    {
+      "name": "pill-syntax",
+      "kind": "process",
+      "command": "node",
+      "args": ["--check", "pill.js"],
+      "verificationMethod": "exit-code",
+      "expected": "0"
+    },
+    {
+      "name": "electron-smoke-headless-exits-zero",
+      "kind": "process",
+      "command": "npx",
+      "args": ["electron", ".", "--no-sandbox", "--smoke-test"],
+      "verificationMethod": "exit-code",
+      "expected": "0",
+      "timeoutSeconds": 60
+    },
+    {
+      "name": "tests-pass",
+      "kind": "process",
+      "command": "npm",
+      "args": ["test"],
+      "verificationMethod": "test-results",
+      "expected": "0",
+      "timeoutSeconds": 300
+    }
+  ]
+}

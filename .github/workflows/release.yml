@@ -1,41 +1,77 @@
-name: Build Vekto Installers
+name: Build and publish Vekto
 
 on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest, macos-latest, ubuntu-22.04]
     runs-on: ${{ matrix.os }}
 
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node.js
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Install Electron dependencies
+      - name: Install backend and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r core/requirements.txt -r scripts/requirements-build.txt
+      - name: Build branded app icons
+        run: python scripts/build_brand_assets.py
+      - name: Package Core Hub
+        run: python scripts/build_backend.py
+      - name: Smoke-test packaged Core Hub
+        run: python scripts/smoke_test_backend.py
+      - name: Install desktop dependencies
         working-directory: desktop_app
-        run: npm install
-      - name: Build Windows .exe
-        if: matrix.os == 'windows-latest'
+        run: npm ci
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
         working-directory: desktop_app
         run: npx electron-builder --win nsis
-      - name: Build macOS .dmg
-        if: matrix.os == 'macos-latest'
+      - name: Build macOS installer
+        if: runner.os == 'macOS'
         working-directory: desktop_app
         run: npx electron-builder --mac dmg
-      - name: Upload Installer Artifacts
+      - name: Build Linux installer
+        if: runner.os == 'Linux'
+        working-directory: desktop_app
+        run: npx electron-builder --linux AppImage
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: vekto-${{ matrix.os }}
-          path: |
-            desktop_app/dist/*.exe
-            desktop_app/dist/*.dmg
+          path: desktop_app/dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

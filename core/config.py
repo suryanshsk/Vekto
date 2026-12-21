@@ -12,14 +12,39 @@ logger = logging.getLogger(__name__)
 CONFIG_PATH = Path.home() / ".vekto" / "config.json"
 _config_warning_logged = False
 
+ProviderName = Literal[
+    "gemini",
+    "nvidia",
+    "openai",
+    "anthropic",
+    "openrouter",
+    "ollama",
+    "lmstudio",
+    "openai-compatible",
+]
+ExecutionMode = Literal["drive", "dry_run"]
+
 
 class VektoConfig(BaseModel):
-    provider: Literal["gemini", "nvidia"] = "gemini"
+    provider: ProviderName = "gemini"
     gemini_api_key: str = ""
     gemini_model: str = Field(default_factory=lambda: os.getenv("VEKTO_GEMINI_MODEL", "gemini-3.5-flash-lite"))
     nvidia_api_key: str = ""
     nvidia_model: str = Field(default_factory=lambda: os.getenv("VEKTO_NVIDIA_MODEL", "meta/llama-3.3-70b-instruct"))
     nvidia_base_url: str = Field(default_factory=lambda: os.getenv("VEKTO_NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1"))
+    openai_api_key: str = ""
+    openai_model: str = "gpt-4.1-mini"
+    anthropic_api_key: str = ""
+    anthropic_model: str = "claude-3-5-haiku-latest"
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openai/gpt-4.1-mini"
+    ollama_model: str = "qwen2.5:7b"
+    ollama_base_url: str = "http://127.0.0.1:11434/v1"
+    lmstudio_model: str = "local-model"
+    lmstudio_base_url: str = "http://127.0.0.1:1234/v1"
+    openai_compatible_api_key: str = ""
+    openai_compatible_model: str = "local-model"
+    openai_compatible_base_url: str = "http://127.0.0.1:8000/v1"
     wake_word: str = Field(default="hey vekto", min_length=2, max_length=40)
     server_host: str = Field(default_factory=lambda: os.getenv("VEKTO_HOST", "127.0.0.1"))
     server_port: int = Field(default_factory=lambda: int(os.getenv("VEKTO_PORT", "8000")), ge=1024, le=65535)
@@ -33,14 +58,29 @@ class VektoConfig(BaseModel):
     browser_start_url: str = "https://www.google.com"
     browser_max_steps: int = Field(default=12, ge=1, le=40)
     browser_persistent_context: bool = True
+    execution_mode: ExecutionMode = "drive"
 
 
 class ConfigUpdate(BaseModel):
-    provider: Optional[Literal["gemini", "nvidia"]] = None
+    provider: Optional[ProviderName] = None
     gemini_api_key: Optional[str] = None
     gemini_model: Optional[str] = None
     nvidia_api_key: Optional[str] = None
     nvidia_model: Optional[str] = None
+    nvidia_base_url: Optional[str] = None
+    openai_api_key: Optional[str] = None
+    openai_model: Optional[str] = None
+    anthropic_api_key: Optional[str] = None
+    anthropic_model: Optional[str] = None
+    openrouter_api_key: Optional[str] = None
+    openrouter_model: Optional[str] = None
+    ollama_model: Optional[str] = None
+    ollama_base_url: Optional[str] = None
+    lmstudio_model: Optional[str] = None
+    lmstudio_base_url: Optional[str] = None
+    openai_compatible_api_key: Optional[str] = None
+    openai_compatible_model: Optional[str] = None
+    openai_compatible_base_url: Optional[str] = None
     wake_word: Optional[str] = Field(default=None, min_length=2, max_length=40)
     server_port: Optional[int] = Field(default=None, ge=1024, le=65535)
     whisper_model: Optional[str] = None
@@ -50,6 +90,7 @@ class ConfigUpdate(BaseModel):
     browser_start_url: Optional[str] = None
     browser_max_steps: Optional[int] = Field(default=None, ge=1, le=40)
     browser_persistent_context: Optional[bool] = None
+    execution_mode: Optional[ExecutionMode] = None
 
 
 def _read_config_file() -> VektoConfig:
@@ -86,7 +127,14 @@ def save_config(update: ConfigUpdate) -> VektoConfig:
         current = VektoConfig().model_dump()
     patch = update.model_dump(exclude_none=True)
 
-    for key_field in ("gemini_api_key", "nvidia_api_key"):
+    for key_field in (
+        "gemini_api_key",
+        "nvidia_api_key",
+        "openai_api_key",
+        "anthropic_api_key",
+        "openrouter_api_key",
+        "openai_compatible_api_key",
+    ):
         if key_field in patch and not patch[key_field].strip():
             patch.pop(key_field)
 
@@ -111,6 +159,20 @@ def get_public_config() -> dict:
         "gemini_model": cfg.gemini_model,
         "nvidia_api_key_masked": mask_secret(cfg.nvidia_api_key),
         "nvidia_model": cfg.nvidia_model,
+        "nvidia_base_url": cfg.nvidia_base_url,
+        "openai_api_key_masked": mask_secret(cfg.openai_api_key),
+        "openai_model": cfg.openai_model,
+        "anthropic_api_key_masked": mask_secret(cfg.anthropic_api_key),
+        "anthropic_model": cfg.anthropic_model,
+        "openrouter_api_key_masked": mask_secret(cfg.openrouter_api_key),
+        "openrouter_model": cfg.openrouter_model,
+        "ollama_model": cfg.ollama_model,
+        "ollama_base_url": cfg.ollama_base_url,
+        "lmstudio_model": cfg.lmstudio_model,
+        "lmstudio_base_url": cfg.lmstudio_base_url,
+        "openai_compatible_api_key_masked": mask_secret(cfg.openai_compatible_api_key),
+        "openai_compatible_model": cfg.openai_compatible_model,
+        "openai_compatible_base_url": cfg.openai_compatible_base_url,
         "wake_word": cfg.wake_word,
         "server_port": cfg.server_port,
         "whisper_model": cfg.whisper_model,
@@ -120,4 +182,5 @@ def get_public_config() -> dict:
         "browser_start_url": cfg.browser_start_url,
         "browser_max_steps": cfg.browser_max_steps,
         "browser_persistent_context": cfg.browser_persistent_context,
+        "execution_mode": cfg.execution_mode,
     }

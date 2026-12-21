@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import queue
+import subprocess
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,6 +11,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
+from playwright._impl._driver import compute_driver_executable
 
 from core.config import load_config
 from core.providers import ask_llm
@@ -157,6 +159,34 @@ def _wait_for_dom_after_action(page) -> None:
         page.wait_for_load_state("domcontentloaded", timeout=1500)
     except PlaywrightTimeoutError:
         pass
+
+
+def _ensure_managed_chromium(playwright) -> None:
+    executable = Path(playwright.chromium.executable_path)
+    if executable.is_file():
+        return
+
+    node_executable, driver_cli = compute_driver_executable()
+    print("[Browser Agent] Chromium is missing; installing the browser on first use.", flush=True)
+    result = subprocess.run(
+        [node_executable, driver_cli, "install", "--no-shell", "chromium"],
+        shell=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=600,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip()[-2000:] or result.stdout.strip()[-2000:]
+        raise RuntimeError(
+            f"Unable to install managed Chromium (exit code {result.returncode}). "
+            f"Check the network and retry. {detail}"
+        )
+    if not executable.is_file():
+        raise RuntimeError(f"Chromium installer completed but the expected browser is missing: {executable}")
+    print("[Browser Agent] Chromium installation completed.", flush=True)
 
 
 def _run_browser_steps(page, goal: str, step_budget: int) -> dict:
@@ -325,6 +355,7 @@ class _BrowserWorker:
         browser = None
         try:
             with sync_playwright() as playwright:
+                _ensure_managed_chromium(playwright)
                 while True:
                     job = self._jobs.get()
                     if job is None:

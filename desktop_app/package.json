@@ -2,20 +2,63 @@
   "name": "vekto-desktop",
   "version": "2.0.0",
   "description": "Vekto dynamic cross-platform voice and computer-use agent",
+  "author": "Vekto contributors",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "dist:win": "electron-builder --win nsis",
-    "dist:mac": "electron-builder --mac dmg"
+    "prepare:icons": "python ../scripts/build_brand_assets.py",
+    "start": "npm run prepare:icons && electron .",
+    "test": "node --test",
+    "prepare:release": "python ../scripts/build_brand_assets.py && python ../scripts/build_backend.py",
+    "dist:win": "npm run prepare:release && electron-builder --win nsis",
+    "dist:mac": "npm run prepare:release && electron-builder --mac dmg",
+    "dist:linux": "npm run prepare:release && electron-builder --linux AppImage"
   },
   "devDependencies": {
     "electron": "^33.0.0",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^25.1.8",
+    "vitest": "latest"
   },
   "build": {
     "appId": "com.vekto.app",
     "productName": "Vekto",
-    "win": { "target": "nsis" },
-    "mac": { "target": "dmg", "category": "public.app-category.productivity" }
+    "directories": {
+      "buildResources": "assets"
+    },
+    "extraResources": [
+      {
+        "from": "backend",
+        "to": "backend",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "assets/vekto.png",
+        "to": "vekto.png"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "artifactName": "Vekto-Windows-Setup.${ext}",
+      "signAndEditExecutable": false,
+      "icon": "assets/vekto.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vekto"
+    },
+    "mac": {
+      "target": "dmg",
+      "artifactName": "Vekto-macOS.${ext}",
+      "category": "public.app-category.productivity",
+      "icon": "assets/vekto.icns"
+    },
+    "linux": {
+      "target": "AppImage",
+      "artifactName": "Vekto-Linux.${ext}",
+      "category": "Utility",
+      "icon": "assets/vekto.png"
+    }
   }
 }

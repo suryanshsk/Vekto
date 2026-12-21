@@ -228,13 +228,31 @@ async def run_command(req: CommandRequest):
             step = {"action": decision.action, "value": decision.value, "amount": decision.amount}
             set_last_action(_action_description(decision.action, decision.value))
             set_agent_status("acting")
-            res = await asyncio.to_thread(execute_action, step)
+            execution_mode = load_config().execution_mode
+            if execution_mode == "dry_run":
+                res = {"status": "dry_run", "would_execute": step}
+            else:
+                res = await asyncio.to_thread(execute_action, step)
             print(f"[Router] Step 1 action={decision.action} result={res!r}", flush=True)
-            result = {"tier": "local_os", "steps": [step], "results": [res]}
+            result = {"tier": "local_os", "mode": execution_mode, "steps": [step], "results": [res]}
             print(f"[Router] Execution result={result!r}", flush=True)
             return result
 
         if decision.route == "web_browser":
+            execution_mode = load_config().execution_mode
+            if execution_mode == "dry_run":
+                set_last_action("Dry run: browser task planned; no pages opened or actions performed.")
+                response = {
+                    "tier": "web_browser",
+                    "mode": execution_mode,
+                    "result": {
+                        "status": "dry_run",
+                        "goal": req.text,
+                        "start_url": decision.start_url or req.start_url,
+                    },
+                }
+                print(f"[Router] Execution result={response!r}", flush=True)
+                return response
             set_last_action("Working on your browser task...")
             result = await asyncio.to_thread(
                 run_browser_task,
@@ -250,6 +268,17 @@ async def run_command(req: CommandRequest):
             steps = await asyncio.to_thread(plan_accessible_actions, req.text, elements)
             if not steps:
                 raise RuntimeError("Desktop accessibility planner returned no executable actions.")
+            execution_mode = load_config().execution_mode
+            if execution_mode == "dry_run":
+                set_last_action(f"Dry run: planned {len(steps)} desktop actions; no input sent.")
+                response = {
+                    "tier": "desktop_accessibility",
+                    "mode": execution_mode,
+                    "steps": steps,
+                    "results": [{"status": "dry_run"}],
+                }
+                print(f"[Router] Execution result={response!r}", flush=True)
+                return response
             results = []
             set_last_action("Acting on desktop controls...")
             set_agent_status("acting")
@@ -271,6 +300,17 @@ async def run_command(req: CommandRequest):
         steps = await asyncio.to_thread(plan_actions, req.text, screen["image_base64"])
         if not steps:
             raise RuntimeError("Desktop planner returned no executable actions.")
+        execution_mode = load_config().execution_mode
+        if execution_mode == "dry_run":
+            set_last_action(f"Dry run: planned {len(steps)} desktop actions; no input sent.")
+            response = {
+                "tier": "desktop_vision",
+                "mode": execution_mode,
+                "steps": steps,
+                "results": [{"status": "dry_run"}],
+            }
+            print(f"[Router] Execution result={response!r}", flush=True)
+            return response
         results = []
         set_last_action("Acting on desktop...")
         set_agent_status("acting")

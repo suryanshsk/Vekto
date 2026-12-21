@@ -10,18 +10,29 @@
   <label>AI Provider</label>
   <select id="provider">
     <option value="gemini">Google Gemini</option>
+    <option value="openai">OpenAI</option>
+    <option value="anthropic">Anthropic</option>
+    <option value="openrouter">OpenRouter</option>
     <option value="nvidia">NVIDIA NIM</option>
+    <option value="ollama">Ollama (local)</option>
+    <option value="lmstudio">LM Studio (local)</option>
+    <option value="openai-compatible">OpenAI-compatible endpoint</option>
   </select>
 
-  <label>Gemini API Key</label>
-  <input id="geminiKey" type="password" placeholder="Enter key..." />
-  <label>Gemini Model</label>
-  <input id="geminiModel" type="text" />
+  <label for="executionMode">Desktop execution mode</label>
+  <select id="executionMode">
+    <option value="drive">Drive — perform actions</option>
+    <option value="dry_run">Dry run — plan, do not act</option>
+  </select>
+  <div class="hint">Dry run does not click, type, launch apps, or open browser pages.</div>
 
-  <label>NVIDIA API Key</label>
-  <input id="nvidiaKey" type="password" placeholder="Enter key..." />
-  <label>NVIDIA Model</label>
-  <input id="nvidiaModel" type="text" />
+  <label id="modelLabel" for="model">Model</label>
+  <input id="model" type="text" autocomplete="off" />
+  <label id="apiKeyLabel" for="apiKey">API Key (leave blank to keep the saved key)</label>
+  <input id="apiKey" type="password" autocomplete="new-password" placeholder="Enter key..." />
+  <label id="baseUrlLabel" for="baseUrl">API Base URL</label>
+  <input id="baseUrl" type="url" autocomplete="url" />
+  <div id="providerHelp" class="hint" aria-live="polite"></div>
 
   <label>Wake Word</label>
   <input id="wakeWord" type="text" />

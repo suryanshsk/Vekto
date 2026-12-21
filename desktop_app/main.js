@@ -1,4 +1,5 @@
 const { app, BrowserWindow, screen, globalShortcut, ipcMain, Tray, Menu, nativeImage } = require('electron');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -7,6 +8,9 @@ let pillWindow;
 let settingsWindow;
 let tray;
 let statusTimer;
+let coreProcess;
+let coreStartPromise;
+const smokeTestMode = process.argv.includes('--smoke-test');
 
 const VEKTO_DIR = path.join(os.homedir(), '.vekto');
 const TOKEN_PATH = path.join(VEKTO_DIR, 'session.token');
@@ -23,6 +27,92 @@ function getCoreBaseUrl() {
   } catch {
     return 'http://127.0.0.1:8000';
   }
+}
+
+function getCoreLaunchSpec() {
+  if (app.isPackaged) {
+    const executable = path.join(
+      process.resourcesPath,
+      'backend',
+      'vekto-core',
+      process.platform === 'win32' ? 'vekto-core.exe' : 'vekto-core'
+    );
+    if (!fs.existsSync(executable)) return null;
+    return { command: executable, args: [], cwd: path.dirname(executable), packaged: true };
+  }
+
+  const projectRoot = path.resolve(__dirname, '..');
+  const pythonCandidates = process.platform === 'win32'
+    ? [path.join(projectRoot, '.venv', 'Scripts', 'python.exe')]
+    : [path.join(projectRoot, '.venv', 'bin', 'python3'), path.join(projectRoot, '.venv', 'bin', 'python')];
+  const python = process.env.VEKTO_PYTHON || pythonCandidates.find((candidate) => fs.existsSync(candidate));
+  return {
+    command: python || (process.platform === 'win32' ? 'python' : 'python3'),
+    args: ['-m', 'core.server'],
+    cwd: projectRoot,
+    packaged: false,
+  };
+}
+
+async function coreIsHealthy() {
+  try {
+    const response = await fetch(`${getCoreBaseUrl()}/health`, { signal: AbortSignal.timeout(700) });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+function delay(milliseconds) {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+async function ensureCoreRunning() {
+  if (coreStartPromise) return coreStartPromise;
+  coreStartPromise = (async () => {
+    if (await coreIsHealthy()) {
+      console.info('[Vekto] Connected to an existing Core Hub.');
+      return true;
+    }
+
+    const launch = getCoreLaunchSpec();
+    if (!launch) {
+      console.error('[Vekto] Bundled Core Hub is missing. Reinstall Vekto or run the Core Hub from source.');
+      return false;
+    }
+
+    const env = { ...process.env, PYTHONUNBUFFERED: '1' };
+    console.info(`[Vekto] Starting Core Hub (${launch.packaged ? 'bundled' : 'development'}).`);
+    coreProcess = spawn(launch.command, launch.args, {
+      cwd: launch.cwd,
+      env,
+      shell: false,
+      windowsHide: true,
+      stdio: 'ignore',
+    });
+    coreProcess.once('error', (error) => {
+      console.error(`[Vekto] Could not start Core Hub: ${error.message}`);
+      coreProcess = null;
+    });
+    coreProcess.once('exit', (code, signal) => {
+      console.info(`[Vekto] Core Hub exited (code=${code}, signal=${signal}).`);
+      coreProcess = null;
+    });
+
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      if (await coreIsHealthy()) {
+        console.info('[Vekto] Core Hub is ready.');
+        return true;
+      }
+      if (!coreProcess) return false;
+      await delay(300);
+    }
+    console.error('[Vekto] Core Hub did not become ready within 15 seconds.');
+    return false;
+  })().finally(() => {
+    coreStartPromise = null;
+  });
+  return coreStartPromise;
 }
 
 function readSessionToken() {
@@ -77,7 +167,7 @@ function createPillWindow() {
   });
 
   pillWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  pillWindow.loadFile('pill.html');
+  pillWindow.loadFile(path.join(__dirname, 'pill.html'));
   pillWindow.webContents.on('will-navigate', (e) => e.preventDefault());
   pillWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 }
@@ -89,12 +179,12 @@ function createSettingsWindow() {
   }
   settingsWindow = new BrowserWindow({
     width: 460,
-    height: 540,
+    height: 740,
     title: 'Vekto Settings',
     resizable: false,
     webPreferences: createHardenedWebPreferences(),
   });
-  settingsWindow.loadFile('settings.html');
+  settingsWindow.loadFile(path.join(__dirname, 'settings.html'));
   settingsWindow.webContents.on('will-navigate', (e) => e.preventDefault());
   settingsWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   settingsWindow.on('closed', () => { settingsWindow = null; });
@@ -121,13 +211,27 @@ async function pollAgentStatus() {
 
 app.whenReady().then(() => {
   createPillWindow();
+  if (smokeTestMode) {
+    pillWindow.webContents.once('did-finish-load', () => app.quit());
+    pillWindow.webContents.once('did-fail-load', (_event, errorCode, errorDescription) => {
+      console.error(`[Vekto] Smoke test renderer failed to load (${errorCode}): ${errorDescription}`);
+      app.exit(1);
+    });
+    return;
+  }
+
   pollAgentStatus();
+  ensureCoreRunning().catch((error) => {
+    console.error(`[Vekto] Core Hub startup failed: ${error.message}`);
+  });
 
   globalShortcut.register('CommandOrControl+Space', () => {
     if (pillWindow) pillWindow.webContents.send('toggle-listening');
   });
 
-  const iconPath = path.join(__dirname, 'icon.png');
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'vekto.png')
+    : path.join(__dirname, 'assets', 'vekto.png');
   const trayIcon = fs.existsSync(iconPath) ? iconPath : nativeImage.createEmpty();
   tray = new Tray(trayIcon);
   tray.setToolTip('Vekto Voice Agent');
@@ -142,4 +246,5 @@ app.whenReady().then(() => {
 app.on('will-quit', () => {
   if (statusTimer) clearTimeout(statusTimer);
   globalShortcut.unregisterAll();
+  if (coreProcess && !coreProcess.killed) coreProcess.kill();
 });

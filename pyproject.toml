@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vekto-agent"
+version = "2.0.0"
+description = "Local-first voice and desktop computer-use agent"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { file = "LICENSE" }
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.32.0",
+  "httpx>=0.28.0",
+  "google-genai>=1.0.0",
+  "pydantic>=2.10.0",
+  "playwright>=1.49.0",
+  "mss>=9.0.1",
+  "pillow>=11.0.0",
+  "pyautogui>=0.9.54",
+  "pynput>=1.7.7",
+  "faster-whisper>=1.1.0",
+  "sounddevice>=0.5.1",
+  "numpy>=1.26.0",
+  "uiautomation>=2.0.20; sys_platform == 'win32'",
+  "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
+  "pyobjc-framework-ApplicationServices>=10.0; sys_platform == 'darwin'",
+  "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
+]
+
+[project.scripts]
+vekto = "core.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["core*", "desktop*"]

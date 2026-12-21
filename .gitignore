@@ -6,6 +6,11 @@ venv/
 env/
 node_modules/
 desktop_app/dist/
+desktop_app/backend/
+desktop_app/assets/vekto.png
+desktop_app/assets/vekto.ico
+desktop_app/assets/vekto.icns
+desktop_app/assets/vekto.iconset/
 desktop_app/out/
 .env
 *.key
